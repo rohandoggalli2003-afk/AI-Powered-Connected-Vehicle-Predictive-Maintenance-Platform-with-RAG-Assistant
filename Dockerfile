@@ -21,8 +21,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies first for optimal Docker layer caching
+# Install CPU-only PyTorch first on Linux containers to avoid large CUDA wheels
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
+    (pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu || true) && \
     pip install --no-cache-dir -r requirements.txt
 
 # Copy all application directories, pre-trained ML models, configurations, and verification suites
@@ -39,8 +41,6 @@ COPY notebooks/ notebooks/
 COPY verify_vehicle_configurations.py .
 COPY verify_all_phases.py .
 COPY verify_phase_a.py .
-COPY mlruns/ mlruns/
-COPY mlflow.db .
 
 # Ensure required runtime directories exist inside container
 RUN mkdir -p data/landing data/rag_index reports

@@ -46,10 +46,14 @@ wheels/
 .DS_Store
 Thumbs.db
 
-# Jupyter / Databricks notebooks checkpoints
+# Jupyter / Databricks notebooks checkpoints & local MLflow stores
 .ipynb_checkpoints/
 .mlflow/
+mlruns/
+mlflow.db
+.pytest_cache/
 
-# Transient simulated live stream drops (keep directory structure, don't bundle stale pings)
+# Transient simulated live stream drops & runtime caches (keep directory structure)
 data/landing/stream_*.json
 data/rag_index/
+data/dashboard_history.csv

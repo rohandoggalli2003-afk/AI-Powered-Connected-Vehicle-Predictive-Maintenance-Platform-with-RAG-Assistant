@@ -93,20 +93,35 @@ The project is fully containerized with a production-grade [`Dockerfile`](file:/
    docker compose version
    ```
 
-### B. Build and Run with Docker Compose (Recommended)
+### B. Build and Run with Docker Compose (Local Build or GHCR Image)
 ```powershell
 # 1. Navigate to project root
 cd d:/project
 
-# 2. Build and launch the container in detached mode
+# 2a. Build locally and launch the container in detached mode
 docker compose up --build -d
+
+# 2b. Or pull the published GHCR image and launch without building locally
+docker compose pull
+docker compose up -d
 
 # 3. Check container status and automated health check
 docker compose ps
 
 # 4. View live application logs
 docker compose logs -f
+
+# 5. Restart or update to the latest GHCR image
+docker compose restart
+docker compose pull
+docker compose up -d
 ```
+
+> **GHCR Image Authentication (if package is private)**:
+> ```powershell
+> echo <YOUR_GITHUB_PAT_WITH_READ_PACKAGES> | docker login ghcr.io -u <YOUR_GITHUB_USERNAME> --password-stdin
+> ```
+> Or set the GHCR package visibility to **Public** under GitHub → **Packages** → **Package settings**.
 
 ### C. Build and Run with Standalone Docker CLI
 ```powershell
@@ -176,6 +191,13 @@ docker rm connected_vehicle_analytics
     memory=4GB
     processors=4
     ```
+
+### I. GitHub Actions CI/CD & Container Registry (GHCR)
+- Workflow file: [`.github/workflows/ci.yml`](file:///d:/project/.github/workflows/ci.yml)
+- Triggers automatically on `push` to `main`, `pull_request` to `main`, and manual `workflow_dispatch`.
+- **Job 1 (`test`)**: Sets up Python 3.11 and Java 17, installs dependencies, runs `verify_vehicle_configurations.py`, `verify_phase_a.py`, `pytest tests/ -v`, and validates `docker compose config -q`.
+- **Job 2 (`docker`)**: Builds the `Dockerfile`, runs container import + Streamlit `/_stcore/health` smoke tests, and on `push` to `main` authenticates with `GITHUB_TOKEN` (`packages: write`) and pushes tagged images (`latest`, `sha-<commit>`, `main`) to `ghcr.io/rohandoggalli2003-afk/real-time-connected-vehicle-analytics-and-predictive-maintenance-system`.
+- **No secrets are baked into the image**: Runtime API keys (`GROQ_API_KEY`) are supplied via `.env` or environment variables.
 
 ---
 
@@ -293,6 +315,7 @@ All verification suites have been executed and validated:
 | **Vehicle Configuration & Thresholds** | [`verify_vehicle_configurations.py`](file:///d:/project/verify_vehicle_configurations.py) | **7 / 7 Groups** | **100% PASSED** | All 50 vehicle mappings, Profiles A-D, 12V/24V battery, nominal, warning, critical, missing/stale data, and unknown configs. |
 | **Phase A Lakehouse & Imputation** | [`verify_phase_a.py`](file:///d:/project/verify_phase_a.py) | **6 / 6 Checks** | **100% PASSED** | Ingestion of batches, boundary error masking, causal rolling median imputation, and Gold risk index evaluation. |
 | **RAG & AI Chatbot Suite** | [`tests/test_rag_chatbot.py`](file:///d:/project/tests/test_rag_chatbot.py) | **5 / 5 Tests** | **100% PASSED** | Multi-format PDF/TXT/MD chunking, FAISS persistence & retrieval, telemetry/threshold grounding, Groq streaming, report generation, and error handling. |
+| **CI/CD Smoke & Hygiene Suite** | [`tests/test_ci_smoke.py`](file:///d:/project/tests/test_ci_smoke.py) | **16 / 16 Tests** | **100% PASSED** | Module imports, threshold configs, predictor & data loader, offline RAG retrieval, Dockerfile `COPY` & secret hygiene. |
 | **Live Streamlit Dashboard** | [`dashboard/app.py`](file:///d:/project/dashboard/app.py) | **HTTP Health Check** | **HTTP 200 OK** | Running on port 8501 (`http://localhost:8501`), active rendering of fleet table, GPS map, live threshold graphs, work orders, and RAG AI assistant. |
 
 ---
@@ -313,7 +336,10 @@ All verification suites have been executed and validated:
 
 ```
 d:/project/
-├── Dockerfile                                 # Multi-stage production container specification
+├── .github/
+│   └── workflows/
+│       └── ci.yml                             # GitHub Actions CI/CD & GHCR publishing pipeline
+├── Dockerfile                                 # Production container specification
 ├── docker-compose.yml                         # Docker Compose service definition & healthcheck
 ├── .dockerignore                              # Build ignore rules (excludes caches, secrets, bytecode)
 
@@ -345,6 +371,8 @@ d:/project/
 ├── knowledge_base/                            # Automotive maintenance RAG docs (.pdf, .txt, .md)
 ├── rag_assistant/                             # RAG loader, FAISS vector store, telemetry grounding & Groq chatbot
 ├── tests/
+│   ├── test_ci_smoke.py                       # CI smoke tests (imports, configs, offline RAG, Docker/secrets)
+│   ├── test_pipeline.py                       # PySpark Bronze & Silver Delta integration tests
 │   └── test_rag_chatbot.py                    # Unit & integration tests for RAG, FAISS & Groq assistant
 ├── models/                                    # Serialized champion models, scalers, PCA & metrics
 ├── .env.example                               # Template for Groq API key & RAG environment config
