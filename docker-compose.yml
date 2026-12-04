@@ -4,7 +4,7 @@ services:
   # ====================================================================
   analytics-dashboard:
     # Uses published GHCR image when pulled, or builds locally with `docker compose up --build`
-    image: ${IMAGE_NAME:-ghcr.io/rohandoggalli2003-afk/real-time-connected-vehicle-analytics-and-predictive-maintenance-system:latest}
+    image: ${IMAGE_NAME:-ghcr.io/rohandoggalli2003-afk/ai-powered-connected-vehicle-predictive-maintenance-platform-with-rag-assistant:latest}
     build:
       context: .
       dockerfile: Dockerfile
