@@ -52,3 +52,4 @@ Thumbs.db
 
 # Transient simulated live stream drops (keep directory structure, don't bundle stale pings)
 data/landing/stream_*.json
+data/rag_index/

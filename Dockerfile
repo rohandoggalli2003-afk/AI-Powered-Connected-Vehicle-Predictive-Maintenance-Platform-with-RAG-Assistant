@@ -33,6 +33,8 @@ COPY ml_pipeline/ ml_pipeline/
 COPY models/ models/
 COPY reports/ reports/
 COPY dashboard/ dashboard/
+COPY knowledge_base/ knowledge_base/
+COPY rag_assistant/ rag_assistant/
 COPY notebooks/ notebooks/
 COPY verify_vehicle_configurations.py .
 COPY verify_all_phases.py .
@@ -41,7 +43,7 @@ COPY mlruns/ mlruns/
 COPY mlflow.db .
 
 # Ensure required runtime directories exist inside container
-RUN mkdir -p data/landing reports
+RUN mkdir -p data/landing data/rag_index reports
 
 # Expose Streamlit web application port
 EXPOSE 8501

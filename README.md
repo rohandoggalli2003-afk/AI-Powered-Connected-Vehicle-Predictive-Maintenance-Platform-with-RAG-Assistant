@@ -1,6 +1,6 @@
-# Real-Time Connected Vehicle Analytics and Predictive Maintenance System
+# AI-Powered Connected Vehicle Intelligence & Predictive Maintenance Platform with RAG-Based Conversational AI
 
-An end-to-end Big Data Analytics (BDA) platform for real-time connected vehicle telematics ingestion, component failure prediction, AI-assisted maintenance reporting, and fleet health monitoring.
+An end-to-end Big Data Analytics (BDA) and Conversational AI platform for real-time connected vehicle telematics ingestion, component failure prediction, live threshold monitoring, RAG-powered vehicle diagnostics (FAISS + Groq LLM), automated maintenance work orders, and fleet health monitoring.
 
 ---
 
@@ -31,12 +31,20 @@ An end-to-end Big Data Analytics (BDA) platform for real-time connected vehicle 
 │      Gold Delta Lake Tables     │  Feature Store (`gold_vehicle_rolling_features`)
 └────────────────┬────────────────┘  Fleet Summary (`gold_fleet_health_summary`)
                  │
-         ┌───────┴───────┐
-         ▼               ▼
-┌────────────────┐ ┌────────────────┐
-│ Phase B: ML &  │ │ Phase D: Fleet │
-│ Model Training │ │ Streamlit BI   │
-└────────────────┘ └────────────────┘
+         ┌───────┴─────────────────────────┐
+         ▼                                 ▼
+┌────────────────────────┐ ┌───────────────────────────────────────┐
+│ Phase B: ML &          │ │ Phase D: Streamlit BI &               │
+│ Model Training         │ │ Live Threshold Monitor Graphs         │
+│ (LR, RF, XGB + PCA)    │ └───────────────────┬───────────────────┘
+└────────────────────────┘                     │
+                                               ▼
+                         ┌─────────────────────────────────────────┐
+                         │ AI Vehicle Health Assistant (RAG + Groq)│
+                         │ - FAISS Vector DB (PDF/TXT/MD Manuals)  │
+                         │ - Grounded Vehicle & Fleet Telemetry    │
+                         │ - Diagnostic Work Orders (.txt Export)  │
+                         └─────────────────────────────────────────┘
 ```
 
 ---
@@ -62,6 +70,10 @@ source venv/bin/activate
 
 # 3. Install required Python packages
 pip install -r requirements.txt
+
+# 4. Configure environment variables for the AI Vehicle Health Assistant (RAG + Groq)
+cp .env.example .env
+# Edit .env and set GROQ_API_KEY=<your_groq_api_key>
 ```
 
 ---
@@ -101,9 +113,10 @@ docker compose logs -f
 # 1. Build the Docker image
 docker build -t connected-vehicle-analytics:latest .
 
-# 2. Run container with port forwarding and volumes for stream simulation
+# 2. Run container with port forwarding, .env credentials, and volumes for stream simulation
 docker run -d `
   --name connected_vehicle_analytics `
+  --env-file .env `
   -p 8501:8501 `
   -v ${PWD}/data/landing:/app/data/landing `
   -v ${PWD}/reports:/app/reports `
@@ -177,8 +190,10 @@ streamlit run dashboard/app.py
   - Total Monitored Fleet, Healthy, Warning, and Critical KPI summary cards.
   - Interactive standard GPS geolocation map (`st.map`) with filterable regional presets (India Hubs, US Hubs, Global).
   - Main Fleet Table displaying Vehicle ID, Brand, Model, Year, Configuration Profile, Health Status, Failure Probability progress bar, and real-time sensor metrics.
-  - Sidebar now includes a **Reload Fleet Cache** button to refresh the Delta Lake cache on‑demand.
-- Interactive AI Diagnostic Work Order generator and `.txt` download.
+  - **Live Telemetry Threshold Monitor**: Real-time Plotly threshold graphs for Engine Temperature (°C), Battery Voltage (V — 12V/24V aware), and Brake Pad Wear (mm) with color-coded warning/critical markers.
+  - **AI Vehicle Health Assistant (RAG + Groq)**: Interactive conversational assistant supporting both selected-vehicle and fleet-wide queries, suggested questions, streaming responses, expandable FAISS source citations, clear-chat controls, and one-click diagnostic work order generation/download.
+  - Sidebar includes a **Reload Fleet Cache** button to refresh the fleet cache on-demand.
+  - Interactive AI Diagnostic Work Order generator and `.txt` download.
 
 ### B. Run Live Streaming Telematics Simulator
 ```bash
@@ -199,6 +214,9 @@ python verify_all_phases.py
 
 # 3. Phase A Lakehouse & Causal Imputation Suite
 python verify_phase_a.py
+
+# 4. RAG & AI Vehicle Health Assistant Unit/Integration Suite
+python -m pytest tests/test_rag_chatbot.py -v
 ```
 
 ### D. Train ML Models (Local Benchmark)
@@ -214,6 +232,16 @@ python ml_pipeline/train_models.py
 python reports/report_generator.py
 ```
 - Produces mechanic-ready maintenance work orders saved to `reports/sample_maintenance_reports.txt`.
+
+### F. AI Vehicle Health Assistant (RAG + Groq LLM)
+- Integrated directly inside the Streamlit dashboard (`dashboard/app.py` and `dashboard/dashboard_filter_update.py`).
+- **Knowledge Base**: Automotive maintenance manuals in `knowledge_base/` (`.pdf`, `.txt`, `.md`) indexed into a local **FAISS** vector store (`data/rag_index/`) using `sentence-transformers` embeddings (`all-MiniLM-L6-v2`).
+- **Grounded Telemetry**: Connects live fleet telemetry, ML subsystem probabilities (Engine/Brake/Battery), safety alerts, 12V/24V threshold profiles, and data-quality ratings for both **selected-vehicle** and **fleet-wide** queries.
+- **Environment Variables** (`.env`, automatically passed into Docker Compose):
+  - `GROQ_API_KEY`: Your Groq Cloud API key.
+  - `GROQ_MODEL`: Default `openai/gpt-oss-120b` (configurable to any chat model available on your Groq account, e.g. `openai/gpt-oss-20b` or `qwen/qwen3.8-27b`).
+  - `EMBEDDING_MODEL`: Default `all-MiniLM-L6-v2`.
+  - `RAG_TOP_K`: Default `4`.
 
 ---
 
@@ -263,9 +291,9 @@ All verification suites have been executed and validated:
 | Verification Suite | Test Script | Total Checks | Result | Details |
 |---|---|:---:|:---:|---|
 | **Vehicle Configuration & Thresholds** | [`verify_vehicle_configurations.py`](file:///d:/project/verify_vehicle_configurations.py) | **7 / 7 Groups** | **100% PASSED** | All 50 vehicle mappings, Profiles A-D, 12V/24V battery, nominal, warning, critical, missing/stale data, and unknown configs. |
-| **Platform Regression Suite (A, B, C, D)** | [`verify_all_phases.py`](file:///d:/project/verify_all_phases.py) | **17 / 17 Checks** | **100% PASSED** | Ingestion, Silver cleansing & static join, Gold risk scoring, ML models & MLflow registry reproduction, maintenance work orders, and dashboard data loader. |
-| **Phase A Lakehouse & Imputation** | [`verify_phase_a.py`](file:///d:/project/verify_phase_a.py) | **6 / 6 Checks** | **100% PASSED** | Ingestion of 36 batches, boundary error masking, causal rolling median imputation, and Gold risk index evaluation. |
-| **Live Streamlit Dashboard** | [`dashboard/app.py`](file:///d:/project/dashboard/app.py) | **HTTP Health Check** | **HTTP 200 OK** | Running daemon on port 8501 (`http://localhost:8501`), active rendering of fleet table, GPS map, and work orders. |
+| **Phase A Lakehouse & Imputation** | [`verify_phase_a.py`](file:///d:/project/verify_phase_a.py) | **6 / 6 Checks** | **100% PASSED** | Ingestion of batches, boundary error masking, causal rolling median imputation, and Gold risk index evaluation. |
+| **RAG & AI Chatbot Suite** | [`tests/test_rag_chatbot.py`](file:///d:/project/tests/test_rag_chatbot.py) | **5 / 5 Tests** | **100% PASSED** | Multi-format PDF/TXT/MD chunking, FAISS persistence & retrieval, telemetry/threshold grounding, Groq streaming, report generation, and error handling. |
+| **Live Streamlit Dashboard** | [`dashboard/app.py`](file:///d:/project/dashboard/app.py) | **HTTP Health Check** | **HTTP 200 OK** | Running on port 8501 (`http://localhost:8501`), active rendering of fleet table, GPS map, live threshold graphs, work orders, and RAG AI assistant. |
 
 ---
 
@@ -309,8 +337,17 @@ d:/project/
 │   └── sample_maintenance_reports.txt         # Generated diagnostic work orders
 ├── dashboard/
 │   ├── app.py                                 # Phase D interactive Streamlit fleet dashboard
-│   └── data_loader.py                         # Fast caching stream loader and predictor bridge
+│   ├── dashboard_filter_update.py             # Extended dashboard variant with sidebar-synced filters
+│   ├── ai_assistant_ui.py                     # RAG AI Vehicle Health Assistant chat UI component
+│   ├── threshold_monitor_ui.py                # Shared Live Telemetry Threshold Monitor Plotly graphs
+│   ├── data_loader.py                         # Fast caching stream loader and predictor bridge
+│   └── data_loader_updated.py                 # Path-normalized stream loader variant
+├── knowledge_base/                            # Automotive maintenance RAG docs (.pdf, .txt, .md)
+├── rag_assistant/                             # RAG loader, FAISS vector store, telemetry grounding & Groq chatbot
+├── tests/
+│   └── test_rag_chatbot.py                    # Unit & integration tests for RAG, FAISS & Groq assistant
 ├── models/                                    # Serialized champion models, scalers, PCA & metrics
+├── .env.example                               # Template for Groq API key & RAG environment config
 ├── verify_all_phases.py                       # 17-check platform regression test suite
 ├── verify_vehicle_configurations.py           # Dedicated 50-vehicle configuration verification suite
 ├── verify_phase_a.py                          # Phase A Lakehouse verification test runner

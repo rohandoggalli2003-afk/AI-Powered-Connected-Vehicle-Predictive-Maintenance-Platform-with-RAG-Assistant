@@ -22,4 +22,13 @@ mlflow>=2.10.0
 
 # Visualization & Reporting
 matplotlib>=3.7.0
+plotly>=5.20.0
 pytest>=8.2.0
+
+# AI Vehicle Health Assistant (RAG, FAISS, Embeddings & Groq LLM)
+groq>=0.11.0
+faiss-cpu>=1.8.0
+sentence-transformers>=3.0.0
+pypdf>=4.0.0
+python-dotenv>=1.0.0
+fpdf2>=2.7.0

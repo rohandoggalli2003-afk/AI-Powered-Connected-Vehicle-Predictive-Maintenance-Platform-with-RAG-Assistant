@@ -62,3 +62,8 @@ styles.css
 
 # Transient streaming simulation micro-batches
 data/landing/stream_*.json
+
+# Local environment secrets and auto-built FAISS index cache
+.env
+data/rag_index/
+data/dashboard_history.csv

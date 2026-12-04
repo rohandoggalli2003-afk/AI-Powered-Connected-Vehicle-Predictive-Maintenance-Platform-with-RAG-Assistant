@@ -1,0 +1,64 @@
+BRAKING & ABS DIAGNOSTIC MAINTENANCE MANUAL
+===========================================
+
+1. BRAKE CONFIGURATIONS & WEAR THRESHOLDS BY VEHICLE PROFILE
+------------------------------------------------------------
+Brake pad wear limits depend strictly on the vehicle's brake architecture:
+
+- Profile A (Passenger Cars & SUVs - Hydraulic Disc):
+  * Warning Threshold: <= 3.2 mm
+  * Critical Threshold: <= 2.2 mm
+- Profile B (Pickups & Utility Vehicles - Hydraulic Disc/Drum):
+  * Warning Threshold: <= 4.0 mm
+  * Critical Threshold: <= 2.0 mm
+- Profile C (Medium Commercial Trucks - Pneumatic/Hydraulic Disc):
+  * Warning Threshold: <= 3.2 mm
+  * Critical Threshold: <= 1.6 mm
+- Profile D (Heavy Commercial Trucks - Pneumatic S-Cam/Disc):
+  * Warning Threshold: <= 6.4 mm
+  * Critical Threshold: <= 3.2 mm
+- Unknown Brake Configuration Policy:
+  * If brake_configuration is unsupported or unrecognized, configuration_status is flagged as
+    UNKNOWN_CONFIGURATION and standard brake wear thresholds are suspended to prevent false alerts.
+
+2. WORN BRAKE PADS (Brake_Pad_Worn)
+------------------------------------
+Engineering Basis: SAE J661 friction material wear limits recommend friction lining replacement before backing-plate rivets or metal backing contact the rotor/drum surface.
+Symptoms & Risks:
+- Reduced stopping power, elongated braking distance, rotor scoring, and increased caliper piston extension.
+- In pneumatic S-cam brakes (Profile D), excessive stroke can cause brake fade or slack adjuster out-of-adjustment violations.
+Workshop Action:
+- Measure inner and outer pad thickness across all wheel ends; check for uneven taper wear (indicates seized caliper slide pins).
+- Replace front/rear friction pad sets, machine or replace scored rotors/drums, and inspect hydraulic hoses or pneumatic air chambers/valves.
+- Required Parts: Heavy-Duty Friction Pad Set, Brake Rotors / Drums, Brake Fluid / Air Valves.
+- Estimated Service Downtime: ~2.0 hours.
+
+3. BRAKE THERMAL SPIKE / OVERHEAT (Brake_Overheat)
+--------------------------------------------------
+Threshold: brake_temp_c >= 260.0 deg C triggers Brake Thermal Warning (and >= 240.0 deg C classifies primary fault as Brake_Overheat when brake risk dominates).
+Engineering Basis: DOT-4 synthetic brake fluid dry boiling point is ~230 deg C to 260 deg C. Fluid vaporization introduces compressible vapor bubbles into hydraulic lines, causing sudden brake pedal fade. Note that rotor surface temp may differ from caliper reservoir fluid temp due to thermal gradient, so sustained downhill snub braking requires extra caution.
+Root Causes:
+- Seized caliper sliding pins or dragging parking brake.
+- Collapsed flexible brake hose trapping hydraulic pressure.
+- Heavy downhill braking without engine/exhaust retarder engagement.
+Workshop Action:
+- Inspect caliper slide pins, pistons, and dust boots for seizure.
+- Check brake hose for internal restriction; flush and bleed with fresh DOT-4 synthetic brake fluid.
+- Replace heat-glazed friction pads and warped/heat-checked vented brake rotors.
+- Required Parts: Vented Brake Rotors (Pair), Heavy-Duty Brake Caliper Assembly, High-Temp Ceramic Brake Pads, DOT-4 Synthetic Brake Fluid.
+- Estimated Service Downtime: ~3.0 hours.
+
+4. ABS MALFUNCTION (ABS_Malfunction)
+------------------------------------
+Threshold: abs_fault_indicator == 1 (or large wheel_speed_delta mismatch between FL/FR/RL/RR wheels during braking).
+Root Causes:
+- Metallic debris or rust buildup on ABS reluctor/tone rings.
+- Damaged wheel speed sensor tip or chafed sensor wiring harness near suspension travel zones.
+- Wheel bearing play changing sensor air-gap.
+- ABS modulator valve or ECU fault code.
+Workshop Action:
+- Run OBD-II / J1939 ABS ECU diagnostic scan to identify affected wheel corner.
+- Clean tone ring, measure sensor resistance/AC output, inspect harness continuity and wheel bearing play.
+- Required Parts: ABS Wheel Speed Sensor, Sensor Wiring Harness.
+- Estimated Service Downtime: ~1.5 hours.
+

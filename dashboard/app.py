@@ -29,6 +29,8 @@ import pydeck as pdk
 from data_generator.generate_telematics import generate_vehicle_master, VehicleState
 from reports.report_generator import MaintenanceReportGenerator
 from dashboard.data_loader import load_fleet_data, emit_realtime_batch, reset_fleet_cache
+from dashboard.ai_assistant_ui import render_ai_vehicle_assistant
+from dashboard.threshold_monitor_ui import render_live_threshold_monitor_body
 
 # Page setup
 st.set_page_config(
@@ -374,7 +376,19 @@ render_live_telematics_dashboard(chosen_brand, chosen_status, chosen_hub, auto_r
 
 st.markdown("---")
 
-# 5. AI-Generated Maintenance Report Section
+# 5. Live Sensor Threshold Monitor (Graphs)
+st.subheader("📈 Live Telemetry Threshold Monitor")
+st.caption("Plots incoming live telemetry only. The plot changes colour when a reading enters warning or critical territory.")
+
+@st.fragment(run_every=run_interval)
+def render_live_threshold_monitor(filter_brand: str, filter_status: str, filter_hub: str):
+    render_live_threshold_monitor_body(load_fleet_data, filter_brand, filter_status, filter_hub)
+
+render_live_threshold_monitor(chosen_brand, chosen_status, chosen_hub)
+
+st.markdown("---")
+
+# 6. AI-Generated Maintenance Report Section
 st.subheader("📑 AI Maintenance Report Generator")
 st.caption("Select any vehicle from the fleet to view its instant diagnostic work order:")
 
@@ -422,3 +436,12 @@ if not df_fleet_init.empty:
                 mime="text/plain",
                 width="stretch"
             )
+
+st.markdown("---")
+
+# 7. RAG-Powered AI Vehicle Health Assistant
+df_assistant_fleet, _, _ = load_fleet_data()
+render_ai_vehicle_assistant(
+    df_assistant_fleet,
+    default_vehicle_id=st.session_state.get("maintenance_vehicle_id_select"),
+)
