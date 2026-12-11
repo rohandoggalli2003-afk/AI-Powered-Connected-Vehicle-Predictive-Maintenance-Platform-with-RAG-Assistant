@@ -381,3 +381,4 @@ d:/project/
 ├── verify_phase_a.py                          # Phase A Lakehouse verification test runner
 ├── requirements.txt                           # Python package dependencies
 └── README.md                                  # Platform overview & documentation
+```
